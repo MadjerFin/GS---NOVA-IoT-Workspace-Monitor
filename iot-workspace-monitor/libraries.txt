@@ -1,0 +1,11 @@
+# Bibliotecas necessárias para o Wokwi
+
+DHT sensor library @ 1.4.4
+Adafruit Unified Sensor @ 1.1.6
+PubSubClient @ 2.8.0
+ArduinoJson @ 6.21.3
+
+# Como adicionar no Wokwi:
+# 1. Abra o arquivo diagram.json
+# 2. Adicione a seção "dependencies" com as bibliotecas acima
+# 3. As bibliotecas serão instaladas automaticamente ao iniciar a simulação

@@ -1,0 +1,169 @@
+[
+    {
+        "id": "mqtt_in_node",
+        "type": "mqtt in",
+        "z": "flow1",
+        "name": "NOVA Workspace Data",
+        "topic": "fiap/nova/workspace/dados",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "mqtt_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 100,
+        "wires": [
+            [
+                "json_parse",
+                "debug_mqtt"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto Public",
+        "broker": "test.mosquitto.org",
+        "port": "1883",
+        "clientid": "nodered-fiap-nova",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "json_parse",
+        "type": "json",
+        "z": "flow1",
+        "name": "Parse JSON",
+        "property": "payload",
+        "action": "obj",
+        "pretty": false,
+        "x": 350,
+        "y": 100,
+        "wires": [
+            [
+                "validate_data"
+            ]
+        ]
+    },
+    {
+        "id": "debug_mqtt",
+        "type": "debug",
+        "z": "flow1",
+        "name": "Debug MQTT Raw",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 380,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "validate_data",
+        "type": "function",
+        "z": "flow1",
+        "name": "Validar & Enriquecer",
+        "func": "// Validar dados recebidos\nif (!msg.payload.usuario_id || msg.payload.presenca === undefined) {\n    node.warn(\"Dados inválidos recebidos\");\n    return null;\n}\n\n// Adicionar timestamp do servidor\nmsg.payload.timestamp_servidor = new Date().toISOString();\n\n// CALCULAR QUALIDADE AMBIENTE baseado nos dados dos sensores\nconst temp = msg.payload.temperatura;\nconst umid = msg.payload.umidade;\nconst lum = msg.payload.luminosidade;\n\n// Verificar se todos os parâmetros estão dentro dos limites ideais\n// Temperatura: 18-26°C | Umidade: 30-70% | Luminosidade: 30-100\nconst ambienteOk = (temp >= 18 && temp <= 26 && \n                    umid >= 30 && umid <= 70 && \n                    lum >= 30 && lum <= 100);\n\n// Atribuir qualidade em minúsculo (conforme constraint do banco)\nmsg.payload.qualidade_ambiente = ambienteOk ? \"adequado\" : \"inadequado\";\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 100,
+        "wires": [
+            [
+                "http_request",
+                "debug_processed"
+            ]
+        ]
+    },
+    {
+        "id": "debug_processed",
+        "type": "debug",
+        "z": "flow1",
+        "name": "Debug Processado",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 790,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "http_request",
+        "type": "http request",
+        "z": "flow1",
+        "name": "POST → Backend Java",
+        "method": "POST",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "http://localhost:8080/api/iot/dados",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [
+            {
+                "keyType": "other",
+                "keyValue": "Content-Type",
+                "valueType": "other",
+                "valueValue": "application/json"
+            }
+        ],
+        "x": 800,
+        "y": 100,
+        "wires": [
+            [
+                "debug_response"
+            ]
+        ]
+    },
+    {
+        "id": "debug_response",
+        "type": "debug",
+        "z": "flow1",
+        "name": "Debug Backend Response",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1040,
+        "y": 100,
+        "wires": []
+    }
+]
